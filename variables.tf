@@ -37,6 +37,14 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.virtual_hubs : (
+        can(regex("^.{1,256}$", v.name))
+      )
+    ])
+    error_message = "must be between 1 and 256 characters in length"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.virtual_hubs : (
         length(v.resource_group_name) <= 90
       )
     ])
@@ -61,10 +69,34 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.virtual_hubs : (
+        can(regex("^[-\\w._()]+$", v.resource_group_name))
+      )
+    ])
+    error_message = "[from resourcegroups.ValidateName: must match ^[-\\w._()]+$]"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.virtual_hubs : (
+        v.address_prefix == null || (can(regex("^([0-9]{1,3}\\.){3}[0-9]{1,3}(/([0-9]|[1-2][0-9]|3[0-2]))?$", v.address_prefix)))
+      )
+    ])
+    error_message = "must start with IPV4 address and/or slash, number of bits (0-32) as prefix. Example: 127.0.0.1/8"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.virtual_hubs : (
         v.sku == null || (contains(["Basic", "Standard"], v.sku))
       )
     ])
     error_message = "must be one of: Basic, Standard"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.virtual_hubs : (
+        v.route == null || alltrue([for item in v.route : (alltrue([for x in item.address_prefixes : can(regex("^([0-9]{1,3}\\.){3}[0-9]{1,3}(/([0-9]|[1-2][0-9]|3[0-2]))?$", x))]))])
+      )
+    ])
+    error_message = "must start with IPV4 address and/or slash, number of bits (0-32) as prefix. Example: 127.0.0.1/8"
   }
   validation {
     condition = alltrue([
@@ -77,11 +109,19 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.virtual_hubs : (
+        v.hub_routing_preference == null || (contains(["ASPath", "ExpressRoute", "VpnGateway"], v.hub_routing_preference))
+      )
+    ])
+    error_message = "must be one of: ASPath, ExpressRoute, VpnGateway"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.virtual_hubs : (
         v.virtual_router_auto_scale_min_capacity == null || (v.virtual_router_auto_scale_min_capacity >= 2)
       )
     ])
     error_message = "must be at least 2"
   }
-  # Note: 13 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
+  # Note: 8 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
 }
 
